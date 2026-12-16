@@ -2,7 +2,7 @@
 KINK ZIDAN V3 - PERANG KATA WORD HELPER
 Local word helper GUI for Roblox Delta (Android).
 Kamus 2286 entri; kosakata diperluas termasuk kata berawalan ING dan NG. Sebagian istilah serapan/imbuhan mungkin berbeda dari kamus game.
-Masukkan huruf; gunakan ? untuk satu huruf bebas.
+Masukkan awalan kata; gunakan ? untuk satu huruf bebas pada posisi awalan.
 ]]
 
 local Players = game:GetService("Players")
@@ -2368,7 +2368,7 @@ local input = Instance.new("TextBox")
 input.Size = UDim2.new(1, -24, 0, 38)
 input.Position = UDim2.fromOffset(12, 52)
 input.BackgroundColor3 = Color3.fromRGB(34, 37, 57)
-input.PlaceholderText = "Ketik huruf (MAKAN?) atau awalan NG / ING"
+input.PlaceholderText = "Ketik awalan kata (A, MA, NG, ING); ? = bebas"
 input.Text = ""
 input.TextColor3 = Color3.new(1,1,1)
 input.PlaceholderColor3 = Color3.fromRGB(155,155,175)
@@ -2441,15 +2441,19 @@ local function runSearch()
         return
     end
     local found = {}
-    -- Ketik NG atau ING untuk mencari kata yang DIAWALI rangkaian tersebut.
-    -- Input selain itu tetap memakai mode susun huruf seperti sebelumnya.
-    local prefixMode = (string.sub(letters, 1, 2) == "NG" or string.sub(letters, 1, 3) == "ING")
+    -- Semua input dicari sebagai AWAL kata.
+    -- Contoh: A = semua kata berawalan A, MA = semua kata berawalan MA.
+    -- Tanda ? dapat dipakai sebagai satu karakter bebas pada posisi awalan.
+    local prefixMode = true
     for _, word in ipairs(WORDS) do
-        local isMatch = false
-        if prefixMode then
-            isMatch = string.sub(word, 1, #letters) == letters
-        else
-            isMatch = (#word <= #letters and matches(word, letters))
+        local isMatch = true
+        for i = 1, #letters do
+            local typedChar = string.sub(letters, i, i)
+            local wordChar = string.sub(word, i, i)
+            if wordChar == "" or (typedChar ~= "?" and typedChar ~= wordChar) then
+                isMatch = false
+                break
+            end
         end
         if isMatch then
             table.insert(found, word)
