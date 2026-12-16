@@ -1827,11 +1827,11 @@ local WORDS = {
 
 }
 
-local old = game:GetService("CoreGui"):FindFirstChild("KinkZidanV2")
+local old = game:GetService("CoreGui"):FindFirstChild("KinkZidanV3")
 if old then old:Destroy() end
 
 local gui = Instance.new("ScreenGui")
-gui.Name = "KinkZidanV2"
+gui.Name = "KinkZidanV3"
 gui.ResetOnSpawn = false
 pcall(function() gui.Parent = game:GetService("CoreGui") end)
 if not gui.Parent then gui.Parent = player:WaitForChild("PlayerGui") end
@@ -1852,7 +1852,7 @@ local header = Instance.new("TextLabel")
 header.Size = UDim2.new(1, -44, 0, 42)
 header.Position = UDim2.fromOffset(12, 0)
 header.BackgroundTransparency = 1
-header.Text = "KINK ZIDAN  |  PERANG KATA V2"
+header.Text = "KINK ZIDAN  |  PERANG KATA V3"
 header.TextColor3 = Color3.fromRGB(220, 215, 255)
 header.Font = Enum.Font.GothamBold
 header.TextSize = 14
@@ -1921,42 +1921,35 @@ layout.Padding = UDim.new(0, 3)
 layout.SortOrder = Enum.SortOrder.LayoutOrder
 layout.Parent = results
 
-local function matches(word, letters)
-    local pool, wild = {}, 0
-    for c in letters:gmatch("[A-Z]") do pool[c] = (pool[c] or 0) + 1 end
-    wild = select(2, letters:gsub("%?", ""))
-    for c in word:gmatch("[A-Z]") do
-        if pool[c] and pool[c] > 0 then
-            pool[c] = pool[c] - 1
-        elseif wild > 0 then
-            wild = wild - 1
-        else
-            return false
+local function runSearch()
+    -- Prefix search: input "KA" finds KABAR, KACA, KAKI, KATA, etc.
+    local prefix = string.upper(input.Text):gsub("[^A-Z]", "")
+
+    for _, child in ipairs(results:GetChildren()) do
+        if child:IsA("TextLabel") then
+            child:Destroy()
         end
     end
-    return true
-end
 
-local function runSearch()
-    local letters = string.upper(input.Text):gsub("[^A-Z?]", "")
-    for _, child in ipairs(results:GetChildren()) do
-        if child:IsA("TextLabel") then child:Destroy() end
-    end
-    if #letters == 0 then
+    if #prefix == 0 then
         status.Text = "Masukkan huruf terlebih dahulu."
+        results.CanvasPosition = Vector2.new(0, 0)
         return
     end
+
     local found = {}
     for _, word in ipairs(WORDS) do
-        if #word <= #letters and matches(word, letters) then
+        if word:sub(1, #prefix) == prefix then
             table.insert(found, word)
         end
     end
-    table.sort(found, function(a,b)
+
+    table.sort(found, function(a, b)
         if #a == #b then return a < b end
         return #a > #b
     end)
-    status.Text = tostring(#found) .. " kata ditemukan | Terpanjang di atas"
+
+    status.Text = tostring(#found) .. " kata ditemukan | Awalan: " .. prefix
     for i, word in ipairs(found) do
         local item = Instance.new("TextLabel")
         item.Size = UDim2.new(1, -10, 0, 25)
@@ -1969,12 +1962,22 @@ local function runSearch()
         item.LayoutOrder = i
         item.Parent = results
     end
-    results.CanvasSize = UDim2.new(0,0,0,layout.AbsoluteContentSize.Y + 8)
+
+    results.CanvasPosition = Vector2.new(0, 0)
+    results.CanvasSize = UDim2.new(0, 0, 0, layout.AbsoluteContentSize.Y + 8)
 end
 
-search.MouseButton1Click:Connect(runSearch)
+-- Update scroll area after UIListLayout recalculates its content size.
+layout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+    results.CanvasSize = UDim2.new(0, 0, 0, layout.AbsoluteContentSize.Y + 8)
+end)
+
+-- Activated works with both mouse and touch input.
+search.Activated:Connect(runSearch)
 input.FocusLost:Connect(function(enterPressed)
-    if enterPressed then runSearch() end
+    if enterPressed then
+        runSearch()
+    end
 end)
 
 -- Drag GUI with touch or mouse
